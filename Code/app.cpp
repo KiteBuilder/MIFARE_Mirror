@@ -45,7 +45,8 @@ MIFARE_SPI_Port cs  = {CS_GPIO_Port , CS_Pin };
 MIFARE_SPI_Port rst = {RESET_GPIO_Port, RESET_Pin};
 Mifare_API mifare_api(&hspi1, &cs, &rst);
 
-void print_uart(const char *__restrict format, ...);
+Print_UART uart;
+
 void uart_exec_cmd(terminal_cmd_t *cmd);
 void cmd_get_help(void);
 
@@ -57,7 +58,7 @@ void cmd_get_help(void);
 void initialization(void)
 {
     mifare_api.init_board();
-    print_uart("MIFARE tool kit\n");
+    uart.print_uart("MIFARE tool kit\n");
 }
 
 /**
@@ -84,26 +85,9 @@ void exec(void)
     }
 }
 
-/**
-  * @brief
-  * @param None
-  * @retval None
-  */
-void print_uart(const char *__restrict format, ...)
-{
-    char uart_tx_buf[UART_BUF_SIZE];
-    va_list args;
-    va_start(args, format);
-    vsprintf(uart_tx_buf, format, args);
-    while (CDC_Transmit_FS((uint8_t *)uart_tx_buf, strlen(uart_tx_buf)) == USBD_BUSY)
-    {
-        // Wait for USB IN transfer to complete
-    }    
-    va_end(args);
-}
-  
 /** @brief Command execute
-  * @param None
+  * @param 
+  *        cmd: pointer to the command structure
   * @retval None
   */
 void uart_exec_cmd(terminal_cmd_t *cmd)
@@ -140,7 +124,7 @@ void uart_exec_cmd(terminal_cmd_t *cmd)
 
         case CMD_LD_BLK:
             mifare_api.cmd_ld_blk_handler(cmd->data, cmd->len);
-            break;            
+            break;
 
         case CMD_GET_HELP:
             cmd_get_help();
@@ -149,7 +133,7 @@ void uart_exec_cmd(terminal_cmd_t *cmd)
 }
 
 /**
-  * @brief Get Help
+  * @brief Print list of commands and their description
   * @param None
   * @retval None
   */
@@ -157,7 +141,7 @@ void cmd_get_help()
 {
     for (uint32_t i = 0; i < cmd_table_size - 1; i++)
     {
-        print_uart("%02d) %s\n", i + 1, uart_cmd_table[i].key);
-        print_uart("   %s\n", uart_cmd_description[i]);
+        uart.print_uart("%02d) %s\n", i + 1, uart_cmd_table[i].key);
+        uart.print_uart("   %s\n", uart_cmd_description[i]);
     }
 }

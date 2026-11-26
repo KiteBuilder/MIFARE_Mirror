@@ -118,6 +118,7 @@ public:
       Version_0_0         = 0x90,
       Version_1_0         = 0x91,
       Version_2_0         = 0x92,
+      ChinaClone          = 0x82,
       Version_Unknown     = 0xff,
   };
   

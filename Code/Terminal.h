@@ -8,6 +8,8 @@
 #ifndef TERMINAL_H_
 #define TERMINAL_H_
 
+#include "print_uart.h"
+
 typedef struct {
     const char *key;
     uint8_t value;
@@ -44,6 +46,8 @@ class Terminal
     uint8_t Get_CmdOpcode(const char *key);
     uint8_t Str_ToHex(char *str);
 
+    Print_UART uart;
+
 public:
 
     void Get_And_Parse(char ch);
@@ -69,7 +73,7 @@ public:
         f_parsed = false;
     }
 
-    ~Terminal() = default;      
+    ~Terminal() = default;
 };
 
 #endif //TERMINAL_H_

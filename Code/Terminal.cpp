@@ -35,14 +35,15 @@ void Terminal::Get_And_Parse(char ch)
     if (str_len >= MAX_STR_LEN)
     {
         str_len = 0;
-        printf("Input string longer than %d symbols\n", MAX_STR_LEN);
+        uart.print_uart("Input string longer than %d symbols\n", MAX_STR_LEN);
     }
 }
 
 /**
   * @brief Parse terminal string - char by char
   * @param 
-  *        ch: Received char symbol
+  *        str: Received string of chars
+  *        len: string length in bytaes
   * @retval status code (true, false)
   */
 bool Terminal::Parse_StrLine(const char *str, uint32_t len)
@@ -67,7 +68,7 @@ bool Terminal::Parse_StrLine(const char *str, uint32_t len)
                 if (terminal_cmd.opcode == 0) 
                 {
                     f_status = false;
-                    printf("Incorrect command name!\n");
+                    uart.print_uart("Incorrect command name!\n");
                     break;
                 }
                 state = DATA_STATE;
@@ -78,7 +79,7 @@ bool Terminal::Parse_StrLine(const char *str, uint32_t len)
                  if (ch_cnt >= MAX_OPCODE_LEN)
                  {
                     f_status = false;
-                    printf("Command name longer than %d symbols!\n", MAX_OPCODE_LEN);
+                    uart.print_uart("Command name longer than %d symbols!\n", MAX_OPCODE_LEN);
                     break;
                  }
                  tmp_str[ch_cnt++] = str[i];
@@ -96,7 +97,7 @@ bool Terminal::Parse_StrLine(const char *str, uint32_t len)
                 if (terminal_cmd.len == MAX_DATA_LEN)
                 {
                    f_status = false;
-                   printf("Data restricted by %d elemens!\n", MAX_DATA_LEN);
+                   uart.print_uart("Data restricted by %d elemens!\n", MAX_DATA_LEN);
                    break;
                 }
                 tmp_str[ch_cnt] = '\0'; //terminate data string with a null terminator
@@ -110,7 +111,7 @@ bool Terminal::Parse_StrLine(const char *str, uint32_t len)
                      if (ch_cnt >= 2)
                      {
                         f_status = false;
-                        printf("Data field longer than 2 symbols!\n");
+                        uart.print_uart("Data field longer than 2 symbols!\n");
                         break;
                      }
                      tmp_str[ch_cnt++] = str[i];
@@ -118,7 +119,7 @@ bool Terminal::Parse_StrLine(const char *str, uint32_t len)
                  else
                  {
                     f_status = false;
-                    printf("Incorrect symbol (%c - %02X) in data field!\n", str[i], str[i]);
+                    uart.print_uart("Incorrect symbol (%c - %02X) in data field!\n", str[i], str[i]);
                     break;
                  }
              }
@@ -131,7 +132,7 @@ bool Terminal::Parse_StrLine(const char *str, uint32_t len)
 /**
   * @brief Get terminal command opcode by command name
   * @param 
-  *         key : command name null terminated string
+  *         key : command name, null terminated string
   * @retval Command opcode
   */
 uint8_t Terminal::Get_CmdOpcode(const char *key)

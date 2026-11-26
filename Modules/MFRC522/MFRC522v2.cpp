@@ -185,6 +185,8 @@ MFRC522::PCD_Version MFRC522::PCD_GetVersion() {
       return PCD_Version::Version_1_0;
     case 0x92:
       return PCD_Version::Version_2_0;
+    case 0x82:
+      return PCD_Version::ChinaClone;      
     default:
       return PCD_Version::Version_Unknown;
   }

@@ -10,7 +10,7 @@
 #include "Mifare_API.h"
 
 /**
-  * @brief 
+  * @brief Initialize board
   * @param None
   * @retval None
   */
@@ -26,24 +26,26 @@
  }
 
 /**
-  * @brief 
+  * @brief Read card info
   * @param None
-  * @retval None
+  * @retval status code (true, false)
   */
 bool Mifare_API::read_card_info(void)
 {
-    if ( !mfrc522.PICC_IsNewCardPresent() || !mfrc522.PICC_ReadCardSerial() ) 
+    if ( !mfrc522.PICC_IsNewCardPresent() || !mfrc522.PICC_ReadCardSerial() )
     {
-        printf("Card not connected\n");
+        uart.print_uart("Card not connected\n");
         return false;
     }
     return true;
 }
 
 /**
-  * @brief 
-  * @param None
-  * @retval None
+  * @brief Set card UID
+  * @param 
+  *       uid: pointer to uid data
+  *       len: lenght of UID in bytes
+  * @retval status code (true, false)
   */
 bool Mifare_API::set_card_uid(uint8_t *uid, uint8_t len)
 {
@@ -51,18 +53,18 @@ bool Mifare_API::set_card_uid(uint8_t *uid, uint8_t len)
 
    if (len != mfrc522.uid.size)
    {
-       printf("Incorrect length of UID (%d != %d)\n", len, mfrc522.uid.size);
+       uart.print_uart("Incorrect length of UID (%d != %d)\n", len, mfrc522.uid.size);
    }
    else
    {
        if (mfrc522Hack.MIFARE_SetUid(uid, len, key, true))
        {
-           printf("UID set - Success.\n");
+           uart.print_uart("UID set - Success.\n");
            status = true;
        }
        else
        {
-           printf("UID set - Failure!\n");
+           uart.print_uart("UID set - Failure!\n");
        }
    }
 
@@ -70,9 +72,13 @@ bool Mifare_API::set_card_uid(uint8_t *uid, uint8_t len)
 }
 
 /**
-  * @brief Write block
-  * @param None
-  * @retval None
+  * @brief Read block
+  * @param
+  *       cmd: PICC_CMD_MF_AUTH_KEY_A or PICC_CMD_MF_AUTH_KEY_B
+  *       blk_addr: block to read from
+  *       buf: pointer to block data
+  *       buf_size: number of bytes to read
+  * @retval status code (true, false)
   */
 bool Mifare_API::rd_card_blk(uint8_t cmd, uint8_t blk_addr, uint8_t *buf, uint8_t *buf_size)
 {
@@ -84,17 +90,17 @@ bool Mifare_API::rd_card_blk(uint8_t cmd, uint8_t blk_addr, uint8_t *buf, uint8_
         return status;
     }
 
-    rd_status = mfrc522.PCD_Authenticate(MFRC522::PICC_Command::PICC_CMD_MF_AUTH_KEY_A, blk_addr, &key, &mfrc522.uid);
+    rd_status = mfrc522.PCD_Authenticate(cmd, blk_addr, &key, &mfrc522.uid);
     if(rd_status != MFRC522::StatusCode::STATUS_OK) 
     {
-        printf("Authentification failed! Status code:%d\n", rd_status);
+        uart.print_uart("Authentification failed! Status code:%d\n", rd_status);
     }
     else
     {
         rd_status = mfrc522.MIFARE_Read(blk_addr, buf, buf_size);
         if (rd_status != MFRC522::StatusCode::STATUS_OK) 
         {
-            printf("Block:%02X. Read failed! Satatus code:%d\n", blk_addr, rd_status);
+            uart.print_uart("Block:%02X. Read failed! Satatus code:%d\n", blk_addr, rd_status);
         }
         else
         {
@@ -110,10 +116,13 @@ bool Mifare_API::rd_card_blk(uint8_t cmd, uint8_t blk_addr, uint8_t *buf, uint8_
 
 /**
   * @brief Write block
-  * @param None
-  * @retval None
+  * @param 
+  *       cmd: PICC_CMD_MF_AUTH_KEY_A or PICC_CMD_MF_AUTH_KEY_B
+  *       blk_addr: block to write to
+  *       buf: pointer to block data
+  * @retval status code (true, false)
   */
-bool Mifare_API::wr_card_blk(uint8_t cmd, uint8_t blk_addr, uint8_t *buf, uint8_t buf_size)
+bool Mifare_API::wr_card_blk(uint8_t cmd, uint8_t blk_addr, uint8_t *buf)
 {
     bool status = false;
     MFRC522::StatusCode wr_status;
@@ -126,18 +135,18 @@ bool Mifare_API::wr_card_blk(uint8_t cmd, uint8_t blk_addr, uint8_t *buf, uint8_
     wr_status = mfrc522.PCD_Authenticate(cmd, blk_addr, &key, &mfrc522.uid);
     if(wr_status != MFRC522::StatusCode::STATUS_OK) 
     {
-        printf("Authentification failed! Status code:%d\n", wr_status);
+        uart.print_uart("Authentification failed! Status code:%d\n", wr_status);
     }
     else
     {
-        wr_status = mfrc522.MIFARE_Write(blk_addr, buf, buf_size);
+        wr_status = mfrc522.MIFARE_Write(blk_addr, buf, BLOCK_LEN);
         if (wr_status != MFRC522::StatusCode::STATUS_OK) 
         {
-            printf("Block:%02X. Write failed! Satatus code:%d\n", blk_addr, wr_status);
+            uart.print_uart("Block:%02X. Write failed! Satatus code:%d\n", blk_addr, wr_status);
         }
         else
         {
-            printf("Block%02X write Success.\n", blk_addr);
+            uart.print_uart("Block%02X write Success.\n", blk_addr);
             status = true;
         }
     }
@@ -160,13 +169,14 @@ void Mifare_API::cmd_get_uid_handler(void)
         return;
     }
 
-    printf("UID:");
+    uart.print_uart("UID:");
     for (uint32_t i = 0; i < mfrc522.uid.size; i++)
     {
-        printf(" %02X", mfrc522.uid.uiduint8_t[i]);
+        uart.print_uart(" %02X", mfrc522.uid.uiduint8_t[i]);
     }
-    printf(", SAK: %d", mfrc522.uid.sak);
-    printf("\n");
+    uart.print_uart(", SAK: %d\n", mfrc522.uid.sak);
+
+    get_card_info(mfrc522.uid.sak);
 }
 
 /**
@@ -189,22 +199,24 @@ void Mifare_API::cmd_save_uid_handler(void)
         memcpy(copy_buf, mfrc522.uid.uiduint8_t, mfrc522.uid.size);
         copy_buf_size = mfrc522.uid.size;
 
-        printf("saved UID:");
+        uart.print_uart("saved UID:");
         for (uint32_t i = 0; i < mfrc522.uid.size; i++)
         {
-            printf(" %02X", copy_buf[i]);
+            uart.print_uart(" %02X", copy_buf[i]);
         }
-        printf("\n");
+        uart.print_uart("\n");
     }
     else
     {
-        printf("UID wasn't read!\n");
+        uart.print_uart("UID wasn't read!\n");
     }
 }
 
 /**
   * @brief Set UID
-  * @param None
+  * @param 
+  *       data: pointer to parameters
+  *       len: number of parameters
   * @retval None
   */
 void Mifare_API::cmd_set_uid_handler(uint8_t *data, uint8_t len)
@@ -214,12 +226,12 @@ void Mifare_API::cmd_set_uid_handler(uint8_t *data, uint8_t len)
         return;
     }
 
-    printf("old UID:");
+    uart.print_uart("old UID:");
     for (uint32_t i = 0; i < mfrc522.uid.size; i++)
     {
-        printf(" %02X", mfrc522.uid.uiduint8_t[i]);
+        uart.print_uart(" %02X", mfrc522.uid.uiduint8_t[i]);
     }
-    printf("\n");
+    uart.print_uart("\n");
 
     if (len != 0)
     {
@@ -237,7 +249,7 @@ void Mifare_API::cmd_set_uid_handler(uint8_t *data, uint8_t len)
     }
     else
     {
-        printf("There is no UID in the buffer and it was't explicitly specified.\n");
+        uart.print_uart("There is no UID in the buffer and it was't explicitly specified.\n");
         return;
     }
 
@@ -246,50 +258,54 @@ void Mifare_API::cmd_set_uid_handler(uint8_t *data, uint8_t len)
         return;
     }
 
-    printf("new UID:");
+    uart.print_uart("new UID:");
     for (uint32_t i = 0; i < mfrc522.uid.size; i++)
     {
-        printf(" %02X", mfrc522.uid.uiduint8_t[i]);
+        uart.print_uart(" %02X", mfrc522.uid.uiduint8_t[i]);
     }
-    printf("\n");
+    uart.print_uart("\n");
 }
 
 /**
   * @brief Set UID
-  * @param None
+  * @param
+  *       data: pointer to parameters
+  *       len: number of parameters
   * @retval None
   */
 void Mifare_API::cmd_set_key_handler(uint8_t *data, uint8_t len)
 {
     if (len == MFRC522::MIFARE_Misc::MF_KEY_SIZE)
     {
-        printf("New Key:");
+        uart.print_uart("New Key:");
         for (uint32_t i = 0; i < len; i++) {
             key.keyuint8_t[i] = data[i];
-            printf(" %02X", key.keyuint8_t[i]);
+            uart.print_uart(" %02X", key.keyuint8_t[i]);
         }
-        printf("\n");
+        uart.print_uart("\n");
     }
     else
     {
-        printf("Incorrect Key length %d, should be %d\n", len, MFRC522::MIFARE_Misc::MF_KEY_SIZE);
+        uart.print_uart("Incorrect Key length %d, should be %d\n", len, MFRC522::MIFARE_Misc::MF_KEY_SIZE);
     }
 }
 
 /**
   * @brief Read Sector, four blocks, sixteen bytes
-  * @param None
+  * @param 
+  *       data: pointer to parameters
+  *       len: number of parameters
   * @retval None
   */
 void Mifare_API::cmd_rd_sector_handler(uint8_t *data, uint8_t len)
 {
     if (len == 0)
     {
-        printf("Sector wasn't specified\n");
+        uart.print_uart("Sector wasn't specified\n");
         return;
     }
 
-    uint8_t sector = data[0];
+    uint8_t sector = data[0]; //get sector number
     uint8_t num_blocks;
 
     // Determine position and size of sector.
@@ -303,7 +319,7 @@ void Mifare_API::cmd_rd_sector_handler(uint8_t *data, uint8_t len)
     } 
     else // Illegal input, no MIFARE Classic PICC has more than 40 sectors. 
     { 
-        printf("Illegal sector input\n");
+        uart.print_uart("Illegal sector input\n");
         return;
     }
 
@@ -317,12 +333,17 @@ void Mifare_API::cmd_rd_sector_handler(uint8_t *data, uint8_t len)
 
         if (rd_card_blk(MFRC522::PICC_Command::PICC_CMD_MF_AUTH_KEY_A, block_addr, block_buf, &block_cnt))
         {
-            printf("Block%02X:", block_addr);
+            uart.print_uart("Block%02X:", block_addr);
             for (uint32_t i = 0; i < BLOCK_LEN; i++)
             {
-                printf(" %02X", block_buf[i]);
+                uart.print_uart(" %02X", block_buf[i]);
             }
-            printf("\n");
+            uart.print_uart("\n");
+        }
+
+        if (offset == num_blocks - 1)
+        {
+            decode_access_bits(block_buf);
         }
 
         ++block_addr;
@@ -331,14 +352,16 @@ void Mifare_API::cmd_rd_sector_handler(uint8_t *data, uint8_t len)
 
 /**
   * @brief Read card block
-  * @param None
+  * @param 
+  *       data: pointer to parameters
+  *       len: number of parameters
   * @retval None
   */
 void Mifare_API::cmd_rd_blk_handler(uint8_t *data, uint8_t len)
 {
    if (len == 0)
     {
-        printf("Block wasn't specified\n");
+        uart.print_uart("Block wasn't specified\n");
         return;
     }
 
@@ -348,12 +371,12 @@ void Mifare_API::cmd_rd_blk_handler(uint8_t *data, uint8_t len)
     
     if (rd_card_blk(MFRC522::PICC_Command::PICC_CMD_MF_AUTH_KEY_A, block_addr, block_buf, &block_cnt))
     {
-        printf("Block%02X:", block_addr);
-        for (uint32_t i = 0; i < 16; i++)
+        uart.print_uart("Block%02X:", block_addr);
+        for (uint32_t i = 0; i < BLOCK_LEN; i++)
         {
-            printf(" %02X", block_buf[i]);
+            uart.print_uart(" %02X", block_buf[i]);
         }
-        printf("\n");
+        uart.print_uart("\n");
 
         //copy block to the memory buffer
         if (copy_buf != NULL)
@@ -366,49 +389,53 @@ void Mifare_API::cmd_rd_blk_handler(uint8_t *data, uint8_t len)
         copy_buf = new uint8_t[BLOCK_LEN];
         memcpy(copy_buf, block_buf, BLOCK_LEN);
         copy_buf_size = BLOCK_LEN;
-        printf("Saved in memory\n");
+        uart.print_uart("Saved in memory\n");
     }
 }
 
 /**
   * @brief Write card block
-  * @param None
+  * @param
+  *       data: pointer to parameters
+  *       len: number of parameters
   * @retval None
   */
  void Mifare_API::cmd_wr_blk_handler(uint8_t *data, uint8_t len)
  {
    if (len == 0)
     {
-        printf("Block wasn't specified\n");
+        uart.print_uart("Block wasn't specified\n");
         return;
     }
 
-    if (copy_buf != NULL && copy_buf_size == 16)
+    if (copy_buf != NULL && copy_buf_size == BLOCK_LEN)
     {
         uint8_t block_addr = data[0];
 
-        if (!wr_card_blk(MFRC522::PICC_Command::PICC_CMD_MF_AUTH_KEY_A, block_addr, copy_buf, copy_buf_size))
+        if (!wr_card_blk(MFRC522::PICC_Command::PICC_CMD_MF_AUTH_KEY_A, block_addr, copy_buf))
         {
-            printf("Try authenticate with Key B\n");
+            uart.print_uart("Try authenticate with Key B\n");
 
             if(!read_card_info())
             {
                 return;
             }
             
-            wr_card_blk(MFRC522::PICC_Command::PICC_CMD_MF_AUTH_KEY_B, block_addr, copy_buf, copy_buf_size);
+            wr_card_blk(MFRC522::PICC_Command::PICC_CMD_MF_AUTH_KEY_B, block_addr, copy_buf);
         }
     }
     else
     {
-        printf("There is no data in the buffer.\n");
+        uart.print_uart("There is no data in the buffer.\n");
         return;
     }
  }
 
 /**
   * @brief Load block 16 bytes to the memory buffer
-  * @param None
+  * @param
+  *       data: pointer to parameters
+  *       len: number of parameters
   * @retval None
   */
 void Mifare_API::cmd_ld_blk_handler(uint8_t *data, uint8_t len)
@@ -426,15 +453,143 @@ void Mifare_API::cmd_ld_blk_handler(uint8_t *data, uint8_t len)
         memcpy(copy_buf, data, len);
         copy_buf_size = len;
 
-        printf("loaded data block:");
+        uart.print_uart("loaded data block:");
         for (uint32_t i = 0; i < copy_buf_size; i++)
         {
-            printf(" %02X", copy_buf[i]);
+            uart.print_uart(" %02X", copy_buf[i]);
         }
-        printf("\n");
+        uart.print_uart("\n");
     }
     else
     {
-       printf("Incorrect block length %d, should be %d\n", len, BLOCK_LEN);
+       uart.print_uart("Incorrect block length %d, should be %d\n", len, BLOCK_LEN);
     }
+}
+
+/**
+  * @brief Decode and print access bits
+   The access bits are stored in a peculiar fashion.
+   There are four groups:
+  		g[3]	Access bits for the sector trailer, block 3 (for sectors 0-31) or block 15 (for sectors 32-39)
+  		g[2]	Access bits for block 2 (for sectors 0-31) or blocks 10-14 (for sectors 32-39)
+  		g[1]	Access bits for block 1 (for sectors 0-31) or blocks 5-9 (for sectors 32-39)
+  		g[0]	Access bits for block 0 (for sectors 0-31) or blocks 0-4 (for sectors 32-39)
+   Each group has access bits [C1 C2 C3]. In this code C1 is MSB and C3 is LSB.
+   The four CX bits are stored together in a nible cx and an inverted nible cx_.
+  * @param 
+  *         buf : pointer to block data array
+  * @retval None
+  */
+void Mifare_API::decode_access_bits(uint8_t *buf)
+{
+    uint8_t c1, c2, c3; // Nibbles
+    uint8_t c1_, c2_, c3_; // Inverted nibbles
+    bool invertedError; // True if one of the inverted nibbles did not match
+    uint8_t g[4]; // Access bits for each of the four groups.
+
+    c1 = buf[7] >> 4;
+    c2 = buf[8] & 0xF;
+    c3 = buf[8] >> 4;
+    c1_ = buf[6] & 0xF;
+    c2_ = buf[6] >> 4;
+    c3_ = buf[7] & 0xF;
+
+    invertedError = (c1 != (~c1_ & 0xF)) || (c2 != (~c2_ & 0xF)) || (c3 != (~c3_ & 0xF));
+
+    g[0] = ((c1 & 1) << 2) | ((c2 & 1) << 1) | ((c3 & 1) << 0);
+    g[1] = ((c1 & 2) << 1) | ((c2 & 2) << 0) | ((c3 & 2) >> 1);
+    g[2] = ((c1 & 4) << 0) | ((c2 & 4) >> 1) | ((c3 & 4) >> 2);
+    g[3] = ((c1 & 8) >> 1) | ((c2 & 8) >> 2) | ((c3 & 8) >> 3);
+
+    uart.print_uart("Access Bits: %02X %02X %02X %02X\n", g[0], g[1], g[2], g[3]);
+
+    if(invertedError) 
+    {
+        uart.print_uart("Inverted access bits did not match!\n");
+    }
+
+    for (uint8_t i = 0; i < 4; i++)
+    {
+        uart.print_uart("C1%d:%d C2%d:%d C3%d:%d\n", i, (c1 >> i) & 1, i, (c2 >> i) & 1, i, (c3 >> i) & 1);
+    }
+}
+
+/**
+ * @brief Print card type and other info
+ * @param 
+ *       sak : card SAK byte
+ * @return None
+ */
+void Mifare_API::get_card_info(uint8_t sak)
+{
+    MFRC522Constants::PICC_Type piccType = mfrc522.PICC_GetType(sak);
+    uart.print_uart("Card type: ");
+    switch(piccType) 
+    {
+        case MFRC522Constants::PICC_Type::PICC_TYPE_ISO_14443_4:
+            uart.print_uart("PICC compliant with ISO/IEC 14443-4\n");
+            break;
+        case MFRC522Constants::PICC_Type::PICC_TYPE_ISO_18092:
+            uart.print_uart("PICC compliant with ISO/IEC 18092 (NFC)\n");
+            break;
+        case MFRC522Constants::PICC_Type::PICC_TYPE_MIFARE_MINI:
+            uart.print_uart("MIFARE Mini, 320 bytes\n");
+            break;
+        case MFRC522Constants::PICC_Type::PICC_TYPE_MIFARE_1K:
+            uart.print_uart("MIFARE 1KB\n");
+            break;
+        case MFRC522Constants::PICC_Type::PICC_TYPE_MIFARE_4K:
+            uart.print_uart("MIFARE 4KB\n");
+            break;
+        case MFRC522Constants::PICC_Type::PICC_TYPE_MIFARE_UL:
+            uart.print_uart("MIFARE Ultralight or Ultralight C");
+            break;
+        case MFRC522Constants::PICC_Type::PICC_TYPE_MIFARE_PLUS:
+            uart.print_uart("MIFARE Plus\n");
+            break;
+        case MFRC522Constants::PICC_Type::PICC_TYPE_MIFARE_DESFIRE:
+            uart.print_uart("MIFARE DESFire\n");
+            break;
+        case MFRC522Constants::PICC_Type::PICC_TYPE_TNP3XXX:
+            uart.print_uart("MIFARE TNP3XXX\n");
+            break;
+        case MFRC522Constants::PICC_Type::PICC_TYPE_NOT_COMPLETE:
+            uart.print_uart("SAK indicates UID is not complete.\n");
+            break;
+        case MFRC522Constants::PICC_Type::PICC_TYPE_UNKNOWN:
+        default:
+            uart.print_uart("Unknown type\n");
+    }
+
+    MFRC522Constants::PCD_Version version = mfrc522.PCD_GetVersion();
+    uart.print_uart("Firmware Version: %02X = ", version);
+    switch(version) 
+    {
+        case 0xb2:
+            uart.print_uart("FM17522_1\n");
+            break;
+        case 0x88:
+            uart.print_uart("FM17522\n");
+            break;
+        case 0x89:
+            uart.print_uart("FM17522E\n");
+            break;
+        case 0x90:
+            uart.print_uart("v0.0\n");
+            break;
+        case 0x91:
+            uart.print_uart("v1.0\n");
+            break;
+        case 0x92:
+            uart.print_uart("v2.0\n");
+            break;
+        case 0x12:
+            uart.print_uart("counterfeit chip\n");
+            break;
+        case 0x82:
+            uart.print_uart("China Clone chip\n");
+            break;
+        default:
+            uart.print_uart("Unknown type\n");
+    }  
 }

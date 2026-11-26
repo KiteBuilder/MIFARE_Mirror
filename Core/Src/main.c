@@ -98,8 +98,9 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+    exec();    
     /* USER CODE END WHILE */
-    exec();
+
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */

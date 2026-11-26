@@ -15,13 +15,17 @@
 #include "MFRC522v2.h"
 #include "MFRC522Constants.h"
 #include "MFRC522Hack.h"
+#include "print_uart.h"
 
 class Mifare_API
 {
     #define BLOCK_LEN 16
+    #define UART_BUF_SIZE   256
 
     uint8_t *copy_buf = NULL;
     uint16_t copy_buf_size = 0;
+
+    Print_UART uart;
 
     MFRC522DriverSPI driver; // Create SPI driver.
     MFRC522 mfrc522; // Create MFRC522 instance.
@@ -32,7 +36,10 @@ class Mifare_API
     bool read_card_info(void);
     bool set_card_uid(uint8_t *uid, uint8_t len);
     bool rd_card_blk(uint8_t cmd, uint8_t blk_addr, uint8_t *buf, uint8_t *buf_size);
-    bool wr_card_blk(uint8_t cmd, uint8_t blk_addr, uint8_t *buf, uint8_t buf_size);
+    bool wr_card_blk(uint8_t cmd, uint8_t blk_addr, uint8_t *buf);
+    void decode_access_bits(uint8_t *buf);
+    void get_card_info(uint8_t sak);
+    void print_uart(const char *__restrict format, ...);
 
 public :
 
