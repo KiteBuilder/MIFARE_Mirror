@@ -109,7 +109,7 @@ bool Mifare_API::rd_card_blk(uint8_t cmd, uint8_t blk_addr, uint8_t *buf, uint8_
     }
     
     mfrc522.PCD_StopCrypto1();
-    mfrc522.PICC_HaltA(); // Halt the PICC before stopping the encrypted session.
+    mfrc522.PICC_HaltA(); // Halt the PICC
 
     return status;
 }
@@ -152,7 +152,7 @@ bool Mifare_API::wr_card_blk(uint8_t cmd, uint8_t blk_addr, uint8_t *buf)
     }
 
     mfrc522.PCD_StopCrypto1();
-    mfrc522.PICC_HaltA(); // Halt the PICC before stopping the encrypted session.    
+    mfrc522.PICC_HaltA(); // Halt the PICC
 
     return status;
 }
@@ -253,6 +253,7 @@ void Mifare_API::cmd_set_uid_handler(uint8_t *data, uint8_t len)
         return;
     }
 
+    mfrc522.PICC_HaltA(); // Halt PICC and re-select it.
     if(!read_card_info())
     {
         return;
@@ -326,7 +327,7 @@ void Mifare_API::cmd_rd_sector_handler(uint8_t *data, uint8_t len)
     uint8_t block_addr = sector * num_blocks;
     uint8_t block_buf[BLOCK_LEN + 2];
     uint8_t block_cnt = 0;
-    
+
     for (uint8_t offset = 0; offset < num_blocks; offset++)
     {
         block_cnt = sizeof(block_buf);
@@ -339,11 +340,11 @@ void Mifare_API::cmd_rd_sector_handler(uint8_t *data, uint8_t len)
                 uart.print_uart(" %02X", block_buf[i]);
             }
             uart.print_uart("\n");
-        }
 
-        if (offset == num_blocks - 1)
-        {
-            decode_access_bits(block_buf);
+            if (offset == num_blocks - 1)
+            {
+                decode_access_bits(block_buf);
+            }
         }
 
         ++block_addr;
@@ -368,7 +369,7 @@ void Mifare_API::cmd_rd_blk_handler(uint8_t *data, uint8_t len)
     uint8_t block_addr = data[0];
     uint8_t block_buf[BLOCK_LEN + 2];
     uint8_t block_cnt = sizeof(block_buf);;
-    
+
     if (rd_card_blk(MFRC522::PICC_Command::PICC_CMD_MF_AUTH_KEY_A, block_addr, block_buf, &block_cnt))
     {
         uart.print_uart("Block%02X:", block_addr);
