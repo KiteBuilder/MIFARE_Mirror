@@ -164,17 +164,24 @@ bool Mifare_API::wr_card_blk(uint8_t cmd, uint8_t blk_addr, uint8_t *buf)
   */
 void Mifare_API::cmd_get_uid_handler(void)
 {
+    uint8_t bufATQA[2] = {0};
+    uint8_t size = sizeof(bufATQA);
+
     if(!read_card_info())
     {
         return;
     }
+
+    mfrc522.PICC_HaltA();
+    mfrc522.PICC_WakeupA(bufATQA, &size);
 
     uart.print_uart("UID:");
     for (uint32_t i = 0; i < mfrc522.uid.size; i++)
     {
         uart.print_uart(" %02X", mfrc522.uid.uiduint8_t[i]);
     }
-    uart.print_uart(", SAK: %d\n", mfrc522.uid.sak);
+    uart.print_uart("\nSAK: %d\n", mfrc522.uid.sak);
+    uart.print_uart("ATQA %02X %02X\n", bufATQA[0], bufATQA[1]);
 
     get_card_info(mfrc522.uid.sak);
 }
