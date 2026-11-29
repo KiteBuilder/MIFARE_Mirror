@@ -20,9 +20,12 @@ void Print_UART::print_uart(const char *__restrict format, ...)
     va_list args;
     va_start(args, format);
     vsprintf(uart_tx_buf, format, args);
-    while (CDC_Transmit_FS((uint8_t *)uart_tx_buf, strlen(uart_tx_buf)) == USBD_BUSY)
+    uint32_t timeout = 10;
+    while (CDC_Transmit_FS((uint8_t *)uart_tx_buf, strlen(uart_tx_buf)) == USBD_BUSY && timeout != 0)
     {
         // Wait for USB IN transfer to complete
+        HAL_Delay(1);
+        --timeout;
     }    
     va_end(args);
 }

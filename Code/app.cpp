@@ -7,6 +7,7 @@
 #include "Terminal.h"
 #include "MFRC522DriverSPI.h"
 #include "Mifare_API.h"
+#include "Key.h"
 
 char uart_rx_buf[UART_BUF_SIZE];
 bool f_rx_ready = false;
@@ -50,6 +51,12 @@ Print_UART uart;
 void uart_exec_cmd(terminal_cmd_t *cmd);
 void cmd_get_help(void);
 
+uint16_t scan_cnt = 0; //SYSTICKs counter to track KEY_SCAN_PERIOD
+Key mode_key; //Mode key object
+bool f_keycheck = false; // set to true when necessary to check the key state
+void Mode_Key_Handler(key_state_e);
+typedef enum{RD_STATE, WR_STATE, CPL_STATE} mode_state_e;
+
 /**
   * @brief Main initialization function
   * @param None
@@ -59,6 +66,8 @@ void initialization(void)
 {
     mifare_api.init_board();
     uart.print_uart("MIFARE tool kit\n");
+
+    mode_key.Key_Init(MODE_KEY_GPIO_Port, MODE_KEY_Pin, LO_LEVEL, &Mode_Key_Handler); 
 }
 
 /**
@@ -82,6 +91,12 @@ void exec(void)
             uart_terminal.Get_Cmd(&uart_cmd);
             uart_exec_cmd(&uart_cmd);
         }
+    }
+
+    if (f_keycheck == true)
+    {
+        f_keycheck = false;
+        mode_key.Key_CheckState();
     }
 }
 
@@ -143,5 +158,91 @@ void cmd_get_help()
     {
         uart.print_uart("%02d) %s\n", i + 1, uart_cmd_table[i].key);
         uart.print_uart("   %s\n", uart_cmd_description[i]);
+    }
+}
+
+#define LED_STROBE_SET(flag)    HAL_GPIO_WritePin(STROBE_LED_GPIO_Port, STROBE_LED_Pin, flag)
+
+/**
+  * @brief Stroboscope LED on PC13 pin
+  * @param None
+  * @retval None
+  */
+static void BlinkingLED()
+{
+    static uint32_t strbCnt = 0;
+
+    switch (strbCnt)
+    {
+        case 0:
+            LED_STROBE_SET(GPIO_PIN_RESET);
+            break;
+
+        case 50:
+            LED_STROBE_SET(GPIO_PIN_SET);
+            break;
+
+        case 1000:
+            strbCnt = 0;
+            return;
+    }
+
+    ++strbCnt;
+}
+
+/**
+  * @brief
+  * @retval None
+  */
+void HAL_SYSTICK_Callback()
+{
+    BlinkingLED();
+
+    if (++scan_cnt == KEY_SCAN_PERIOD)
+    {
+        scan_cnt = 0;
+        f_keycheck = true;
+    }
+}
+
+/**
+  * @brief Key handler
+  * @param None
+  * @retval None
+  */
+void Mode_Key_Handler(key_state_e state)
+{
+    static mode_state_e key_state = RD_STATE;
+    if (state == PRESSED)
+    {
+        switch (key_state)
+        {
+            case RD_STATE:
+                if(mifare_api.keycmd_get_save_uid())
+                {
+                    key_state = WR_STATE;
+                    HAL_GPIO_WritePin(RD_LED_GPIO_Port, RD_LED_Pin, GPIO_PIN_SET);
+                }
+                break;
+
+            case WR_STATE:
+                if(mifare_api.keycmd_set_uid())
+                {
+                    key_state = CPL_STATE;
+                    HAL_GPIO_WritePin(WR_LED_GPIO_Port, WR_LED_Pin, GPIO_PIN_SET);
+                }
+                else
+                {
+                    key_state = RD_STATE;
+                    HAL_GPIO_WritePin(RD_LED_GPIO_Port, RD_LED_Pin, GPIO_PIN_RESET);
+                }
+                break;
+
+            case CPL_STATE:
+                key_state = RD_STATE;
+                HAL_GPIO_WritePin(RD_LED_GPIO_Port, RD_LED_Pin, GPIO_PIN_RESET);
+                HAL_GPIO_WritePin(WR_LED_GPIO_Port, WR_LED_Pin, GPIO_PIN_RESET);
+                break;
+        }
     }
 }

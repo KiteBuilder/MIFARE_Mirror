@@ -57,10 +57,18 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define STROBE_LED_Pin GPIO_PIN_13
+#define STROBE_LED_GPIO_Port GPIOC
 #define RESET_Pin GPIO_PIN_3
 #define RESET_GPIO_Port GPIOA
 #define CS_Pin GPIO_PIN_4
 #define CS_GPIO_Port GPIOA
+#define WR_LED_Pin GPIO_PIN_10
+#define WR_LED_GPIO_Port GPIOA
+#define RD_LED_Pin GPIO_PIN_5
+#define RD_LED_GPIO_Port GPIOB
+#define MODE_KEY_Pin GPIO_PIN_9
+#define MODE_KEY_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 

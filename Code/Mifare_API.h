@@ -54,6 +54,9 @@ public :
     void cmd_wr_blk_handler(uint8_t *data, uint8_t len);
     void cmd_ld_blk_handler(uint8_t *data, uint8_t len);
 
+    bool keycmd_get_save_uid(void);
+    bool keycmd_set_uid(void);
+
     Mifare_API(SPI_HandleTypeDef *p_spi, MIFARE_SPI_Port *p_cs, MIFARE_SPI_Port *p_rst): driver(p_spi, p_cs, p_rst), mfrc522(driver), mfrc522Hack(mfrc522, false){}
     ~Mifare_API() = default;
 

@@ -106,9 +106,9 @@ bool Mifare_API::rd_card_blk(uint8_t cmd, uint8_t blk_addr, uint8_t *buf, uint8_
         {
             status = true;
         }
+        mfrc522.PCD_StopCrypto1();
     }
     
-    mfrc522.PCD_StopCrypto1();
     mfrc522.PICC_HaltA(); // Halt the PICC
 
     return status;
@@ -149,9 +149,9 @@ bool Mifare_API::wr_card_blk(uint8_t cmd, uint8_t blk_addr, uint8_t *buf)
             uart.print_uart("Block%02X write Success.\n", blk_addr);
             status = true;
         }
+        mfrc522.PCD_StopCrypto1();
     }
 
-    mfrc522.PCD_StopCrypto1();
     mfrc522.PICC_HaltA(); // Halt the PICC
 
     return status;
@@ -424,11 +424,6 @@ void Mifare_API::cmd_rd_blk_handler(uint8_t *data, uint8_t len)
         {
             uart.print_uart("Try authenticate with Key B\n");
 
-            if(!read_card_info())
-            {
-                return;
-            }
-            
             wr_card_blk(MFRC522::PICC_Command::PICC_CMD_MF_AUTH_KEY_B, block_addr, copy_buf);
         }
     }
@@ -600,4 +595,65 @@ void Mifare_API::get_card_info(uint8_t sak)
         default:
             uart.print_uart("Unknown type\n");
     }  
+}
+
+/**
+ * @brief Get and Save UID in memory buffer
+ * @param  None
+ * @return None
+ */
+bool Mifare_API::keycmd_get_save_uid(void)
+{
+    if (!mfrc522.PICC_IsNewCardPresent() || !mfrc522.PICC_ReadCardSerial())
+    {
+        return false;
+    }
+
+    mfrc522.PICC_HaltA();
+
+    if (mfrc522.uid.size != 0)
+    {
+
+        if (copy_buf != NULL)
+        {
+            delete []copy_buf;
+            copy_buf = NULL;
+            copy_buf_size = 0;
+        }
+
+        copy_buf = new uint8_t[mfrc522.uid.size];
+        memcpy(copy_buf, mfrc522.uid.uiduint8_t, mfrc522.uid.size);
+        copy_buf_size = mfrc522.uid.size;
+
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Set uid to the new card
+ * @param None
+ * @return None
+ */
+bool Mifare_API::keycmd_set_uid(void)
+{
+    bool status = false;
+
+    if (!mfrc522.PICC_IsNewCardPresent() || !mfrc522.PICC_ReadCardSerial())
+    {
+        return false;
+    }
+
+    if (copy_buf != NULL && copy_buf_size == mfrc522.uid.size)
+    {
+        if (mfrc522Hack.MIFARE_SetUid(copy_buf, copy_buf_size, key, true))
+        {
+            status = true;
+        }
+    }
+
+    mfrc522.PICC_HaltA(); // Halt PICC and re-select it.
+
+    return status;
 }

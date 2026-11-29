@@ -24,6 +24,8 @@ extern "C" {
 void initialization(void);
 void exec(void);
 
+#define KEY_SCAN_PERIOD     10 //in milliseconds
+
 #ifdef __cplusplus
 }
 #endif
