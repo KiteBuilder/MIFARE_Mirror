@@ -1,6 +1,8 @@
-This project uses MFRC522 library that was adopted for the STM32 projects.
-The main idea was to edit MIFARE cards: block's data, UIDs, duplicate cards and do it
-with set of commands available through the UART CLI. USB Communication Device Class 
+This project uses the MFRC522 library that was adopted for the STM32 platform.
+The main idea was to create a device for editing MIFARE cards: R/W data blocks, change UIDs, change keys
+
+1) UART CLI Interface
+A set of CLI commands is available via the UART. USB Communication Device Class 
 (Virtual COM Port) was used to connect to the PC UART interface.
 
 Commands that currently supported:
@@ -25,3 +27,10 @@ ________________________________________________________________________________
 ________________________________________________________________________________________________________________
 | help     | Commands description                                                                              |
 ________________________________________________________________________________________________________________
+
+2) Button interface 
+Also was supported key button interface that was added to copy UID from one card to another: 
+- Put card on the sensor and press the button. If UID readed and saved successfully the blue LED lights on.
+- Puth another card on the sensor and press button again. If UID has been successfully written to the card
+  the green LED lights on.
+- Press button again to start copy/past UID operation again - blue and green LEDs off
